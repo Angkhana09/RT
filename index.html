@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rad-Chain Passport | Blockchain for Radiation Dose</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Sarabun', sans-serif; background-color: #f0f4f8; }
+        .glass {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .gauge-arc {
+            transition: stroke-dashoffset 1s ease-in-out;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+        .animate-pulse-slow {
+            animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-in { animation: slideIn 0.4s ease-out forwards; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="text-slate-800 h-screen flex flex-col overflow-hidden">
+
+    <!-- Top Navigation -->
+    <nav class="bg-slate-900 text-white p-4 shadow-lg z-50">
+        <div class="container mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 bg-teal-500 rounded-lg flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.384-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+                    </svg>
+                </div>
+                <h1 class="font-bold text-lg tracking-wide">Rad-Chain <span class="text-teal-400 font-light">Passport</span></h1>
+            </div>
+            <div class="text-xs text-slate-400 hidden md:block">
+                Network Status: <span class="text-green-400">● Live (Mocknet)</span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Container -->
+    <div class="flex-1 flex flex-col md:flex-row overflow-hidden">
+        
+        <!-- Sidebar / Role Switcher -->
+        <aside class="w-full md:w-64 bg-white shadow-xl flex flex-col z-40">
+            <div class="p-4 border-b border-slate-100">
+                <h2 class="text-xs font-bold text-slate-400 uppercase mb-2">Select Persona</h2>
+                <div class="space-y-2">
+                    <button onclick="switchRole('patient')" id="btn-patient" class="w-full text-left px-4 py-3 rounded-xl transition-all flex items-center gap-3 bg-teal-50 text-teal-700 border border-teal-200">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                        <div>
+                            <div class="font-semibold">ผู้ป่วย (Patient)</div>
+                            <div class="text-[10px] opacity-70">View Dose & Grant Access</div>
+                        </div>
+                    </button>
+                    <button onclick="switchRole('doctor')" id="btn-doctor" class="w-full text-left px-4 py-3 rounded-xl transition-all flex items-center gap-3 hover:bg-slate-50 text-slate-600">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                        <div>
+                            <div class="font-semibold">แพทย์ (Doctor)</div>
+                            <div class="text-[10px] opacity-70">PACS Import & Record</div>
+                        </div>
+                    </button>
+                    <button onclick="switchRole('admin')" id="btn-admin" class="w-full text-left px-4 py-3 rounded-xl transition-all flex items-center gap-3 hover:bg-slate-50 text-slate-600">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                        <div>
+                            <div class="font-semibold">ผู้ดูแล (Admin)</div>
+                            <div class="text-[10px] opacity-70">Statistics & Node Status</div>
+                        </div>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="mt-auto p-4 bg-slate-50 border-t border-slate-200">
+                <div class="text-[10px] font-mono text-slate-500 mb-1">Current DID (Identity):</div>
+                <div id="current-did" class="text-[10px] font-mono font-bold text-slate-700 break-all bg-white p-2 rounded border">did:rad:0x123...</div>
+            </div>
+        </aside>
+
+        <!-- Main View Area -->
+        <main class="flex-1 overflow-y-auto p-4 md:p-8 relative">
+            
+            <!-- Toast Notification -->
+            <div id="toast" class="fixed top-20 right-5 transform translate-x-full transition-transform duration-300 z-50 bg-white border-l-4 border-teal-500 shadow-xl rounded-r px-4 py-3 flex items-center gap-3">
+                <div class="text-teal-500">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                </div>
+                <div>
+                    <div class="font-bold text-sm">Blockchain Updated</div>
+                    <div class="text-xs text-slate-500" id="toast-message">New block mined successfully.</div>
+                </div>
+            </div>
+
+            <!-- VIEW: PATIENT -->
+            <div id="view-patient" class="max-w-4xl mx-auto space-y-6 fade-in">
+                
+                <!-- Patient Header & QR -->
+                <div class="bg-gradient-to-r from-teal-600 to-emerald-600 rounded-2xl p-6 text-white shadow-lg relative overflow-hidden">
+                    <div class="absolute right-0 top-0 h-full w-1/3 bg-white/10 skew-x-12 transform translate-x-10"></div>
+                    <div class="flex flex-col md:flex-row justify-between items-center gap-6 relative z-10">
+                        <div>
+                            <div class="flex items-center gap-3 mb-1">
+                                <h2 class="text-2xl font-bold">คุณสมชาย ใจดี</h2>
+                                <span class="bg-white/20 text-xs px-2 py-1 rounded-full border border-white/30">Patient</span>
+                            </div>
+                            <p class="text-teal-100 text-sm mb-4">ID: 1-1004-00123-xx-x | Blood: O+</p>
+                            
+                            <!-- Privacy Toggle -->
+                            <div class="flex items-center gap-2 bg-black/20 p-2 rounded-lg w-fit">
+                                <div id="access-status-indicator" class="w-3 h-3 rounded-full bg-red-400"></div>
+                                <span id="access-text" class="text-xs">Data Locked (Private)</span>
+                                <button onclick="toggleAccess()" class="ml-2 bg-white text-teal-700 text-xs px-3 py-1 rounded shadow hover:bg-teal-50 transition-colors">
+                                    Generate Access QR
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Dose Gauge -->
+                        <div class="flex flex-col items-center">
+                            <div class="relative w-32 h-16 overflow-hidden">
+                                <div class="absolute top-0 left-0 w-32 h-32 rounded-full border-[12px] border-white/20 box-border"></div>
+                                <div class="absolute top-0 left-0 w-32 h-32 rounded-full border-[12px] border-transparent border-t-white box-border" style="transform: rotate(-45deg);"></div> <!-- Static for demo logic handled via JS -->
+                                <svg class="absolute top-0 left-0 w-32 h-32 transform rotate-0" viewBox="0 0 100 100">
+                                    <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="10" stroke-dasharray="126 251" stroke-dashoffset="0" transform="rotate(135 50 50)"></circle>
+                                    <circle id="gauge-progress" cx="50" cy="50" r="40" fill="none" stroke="#fff" stroke-width="10" stroke-dasharray="126 251" stroke-dashoffset="126" stroke-linecap="round" transform="rotate(135 50 50)" class="transition-all duration-1000"></circle>
+                                </svg>
+                                <div class="absolute bottom-0 w-full text-center mb-1">
+                                    <span id="dose-val" class="text-2xl font-bold">0</span>
+                                    <span class="text-xs">mSv</span>
+                                </div>
+                            </div>
+                            <div class="text-xs text-teal-100 mt-1">Accumulated / Year</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Alert Section (Hidden by default) -->
+                <div id="risk-alert" class="hidden bg-orange-50 border-l-4 border-orange-500 p-4 rounded shadow-sm flex items-start gap-3">
+                    <svg class="w-6 h-6 text-orange-500 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                    <div>
+                        <h4 class="font-bold text-orange-700">Warning: High Dose Detected</h4>
+                        <p class="text-sm text-orange-600">ปริมาณรังสีสะสมใกล้ถึงเกณฑ์เฝ้าระวัง (20 mSv). กรุณาปรึกษาแพทย์ก่อนทำ CT Scan เพิ่มเติม</p>
+                    </div>
+                </div>
+
+                <!-- Blockchain Records (Timeline) -->
+                <div class="bg-white rounded-xl shadow-sm p-6">
+                    <h3 class="font-bold text-lg mb-4 flex items-center gap-2">
+                        <span class="w-2 h-6 bg-teal-500 rounded-full"></span>
+                        ประวัติรังสี (Verified on Blockchain)
+                    </h3>
+                    
+                    <div class="relative pl-6 border-l-2 border-slate-200" id="timeline-container">
+                        <!-- Items injected by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: DOCTOR -->
+            <div id="view-doctor" class="hidden max-w-5xl mx-auto space-y-6 fade-in">
+                <!-- Scanner Section -->
+                <div id="doctor-scan-section" class="bg-white p-10 rounded-2xl shadow-lg text-center flex flex-col items-center justify-center min-h-[400px]">
+                    <div class="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mb-4">
+                        <svg class="w-10 h-10 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path></svg>
+                    </div>
+                    <h2 class="text-xl font-bold text-slate-800">Scan Patient QR Code</h2>
+                    <p class="text-slate-500 mb-6">เพื่อเข้าถึงประวัติรังสีสะสม (Dosimetry Passport)</p>
+                    <button onclick="simulateScan()" class="bg-teal-600 hover:bg-teal-700 text-white px-8 py-3 rounded-xl shadow-lg transition-all transform hover:scale-105 flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path></svg>
+                        Simulate Camera Scan
+                    </button>
+                </div>
+
+                <!-- Clinical Dashboard (Hidden until scanned) -->
+                <div id="doctor-clinical-view" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    
+                    <!-- Left: Patient Summary -->
+                    <div class="lg:col-span-1 space-y-4">
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                            <div class="flex items-center gap-3 mb-4">
+                                <div class="w-12 h-12 bg-teal-100 rounded-full flex items-center justify-center text-teal-600 font-bold text-lg">S</div>
+                                <div>
+                                    <div class="font-bold">Somchai Jaidee</div>
+                                    <div class="text-xs text-green-600 bg-green-50 px-2 py-0.5 rounded-full w-fit">● Access Granted</div>
+                                </div>
+                            </div>
+                            <div class="space-y-3 text-sm">
+                                <div class="flex justify-between border-b pb-2">
+                                    <span class="text-slate-500">Age/Gender</span>
+                                    <span>45 / Male</span>
+                                </div>
+                                <div class="flex justify-between border-b pb-2">
+                                    <span class="text-slate-500">Current Dose</span>
+                                    <span class="font-bold text-teal-600" id="doc-view-dose">0 mSv</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-slate-500">Risk Group</span>
+                                    <span class="text-orange-600 font-medium">Standard</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Risk Calculator -->
+                        <div class="bg-indigo-50 p-6 rounded-xl border border-indigo-100">
+                            <h4 class="font-bold text-indigo-900 mb-2">Smart Context</h4>
+                            <p class="text-xs text-indigo-700 mb-4">AI Risk Analysis for next procedure.</p>
+                            <div id="risk-prediction" class="text-center p-3 bg-white rounded border border-indigo-100">
+                                <span class="text-xs text-slate-400">Waiting for input...</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Input Form -->
+                    <div class="lg:col-span-2 bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="font-bold text-lg">New Examination Record</h3>
+                            <!-- Automation Feature -->
+                            <button onclick="simulatePACS()" class="text-xs bg-blue-50 text-blue-600 px-3 py-2 rounded-lg border border-blue-200 hover:bg-blue-100 flex items-center gap-2">
+                                <svg class="w-4 h-4 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                                Auto-Fetch from PACS/DICOM
+                            </button>
+                        </div>
+
+                        <form id="exam-form" onsubmit="handleExamSubmit(event)" class="space-y-4">
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-500 mb-1">Exam Type</label>
+                                    <select id="exam-type" class="w-full p-2 border rounded-lg bg-slate-50 text-sm focus:ring-2 focus:ring-teal-500 outline-none">
+                                        <option value="">-- Select --</option>
+                                        <option value="Chest X-Ray">Chest X-Ray</option>
+                                        <option value="CT Head">CT Head</option>
+                                        <option value="CT Abdomen">CT Abdomen</option>
+                                        <option value="Mammogram">Mammogram</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-500 mb-1">Dose (mSv)</label>
+                                    <input type="number" step="0.01" id="exam-dose" class="w-full p-2 border rounded-lg bg-slate-50 text-sm" placeholder="0.00">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-500 mb-1">Hospital</label>
+                                    <input type="text" value="Bangkok Central Hosp." disabled class="w-full p-2 border rounded-lg bg-slate-100 text-slate-500 text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-500 mb-1">Device ID</label>
+                                    <input type="text" id="device-id" class="w-full p-2 border rounded-lg bg-slate-50 text-sm" placeholder="Auto-filled via PACS">
+                                </div>
+                            </div>
+
+                            <div class="pt-4 border-t mt-4">
+                                <button type="submit" class="w-full bg-slate-900 text-white py-3 rounded-xl font-bold shadow-lg hover:bg-slate-800 transition-all flex items-center justify-center gap-2">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                    Sign & Push to Blockchain
+                                </button>
+                                <p class="text-[10px] text-center text-slate-400 mt-2">Data will be hashed. Clinical details stored Off-chain.</p>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: ADMIN -->
+            <div id="view-admin" class="hidden max-w-6xl mx-auto space-y-6 fade-in">
+                <h2 class="text-2xl font-bold mb-4">Network Statistics (Anonymized)</h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-white p-6 rounded-xl shadow-sm">
+                        <div class="text-slate-500 text-sm mb-1">Total Transactions</div>
+                        <div class="text-3xl font-bold text-slate-800" id="stat-tx">1,024</div>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-sm">
+                        <div class="text-slate-500 text-sm mb-1">Avg Dose / Patient</div>
+                        <div class="text-3xl font-bold text-teal-600">3.2 mSv</div>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-sm">
+                        <div class="text-slate-500 text-sm mb-1">High Risk Alerts</div>
+                        <div class="text-3xl font-bold text-orange-500">12</div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-xl shadow-sm">
+                    <h3 class="font-bold mb-4">Latest Blocks</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-slate-50 text-slate-500">
+                                <tr>
+                                    <th class="p-3 rounded-l-lg">Block #</th>
+                                    <th class="p-3">Previous Hash</th>
+                                    <th class="p-3">Data Hash</th>
+                                    <th class="p-3">Timestamp</th>
+                                    <th class="p-3 rounded-r-lg">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="block-table-body">
+                                <!-- JS Injected -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Logic Script -->
+    <script>
+        // --- 1. MOCK BLOCKCHAIN CORE ---
+        class Block {
+            constructor(index, timestamp, data, previousHash = '') {
+                this.index = index;
+                this.timestamp = timestamp;
+                this.data = data; // { did, doseToAdd, totalCumulative, clinicalHash }
+                this.previousHash = previousHash;
+                this.hash = this.calculateHash();
+            }
+
+            calculateHash() {
+                // Simple hash simulation for demo
+                const str = this.index + this.previousHash + this.timestamp + JSON.stringify(this.data);
+                let hash = 0;
+                for (let i = 0; i < str.length; i++) {
+                    const char = str.charCodeAt(i);
+                    hash = ((hash << 5) - hash) + char;
+                    hash |= 0;
+                }
+                return Math.abs(hash).toString(16).padStart(64, '0'); // Simulate SHA-256 length
+            }
+        }
+
+        class Blockchain {
+            constructor() {
+                this.chain = [this.createGenesisBlock()];
+                this.pendingTransactions = [];
+            }
+
+            createGenesisBlock() {
+                return new Block(0, new Date().toISOString(), "Genesis Block", "0");
+            }
+
+            getLatestBlock() {
+                return this.chain[this.chain.length - 1];
+            }
+
+            addBlock(data) {
+                const newBlock = new Block(
+                    this.chain.length,
+                    new Date().toISOString(),
+                    data,
+                    this.getLatestBlock().hash
+                );
+                this.chain.push(newBlock);
+                renderAdminStats();
+            }
+
+            // Helper to get total dose for a patient
+            getPatientDose(did) {
+                let total = 0;
+                // Start from 1 to skip Genesis
+                for (let i = 1; i < this.chain.length; i++) {
+                    const block = this.chain[i];
+                    if (block.data.did === did) {
+                        total += parseFloat(block.data.doseToAdd);
+                    }
+                }
+                return total.toFixed(2);
+            }
+            
+            getPatientHistory(did) {
+                 return this.chain.filter(b => b.data.did === did).map(b => ({
+                     date: b.timestamp,
+                     exam: b.data.offChainData.examType,
+                     hospital: b.data.offChainData.hospital,
+                     dose: b.data.doseToAdd
+                 }));
+            }
+        }
+
+        // --- 2. STATE MANAGEMENT ---
+        const radChain = new Blockchain();
+        const CURRENT_YEAR_LIMIT = 20; // mSv Safety Limit
+        const PATIENT_DID = "did:rad:0x4f3a...91b";
+        
+        // Initial Dummy Data
+        radChain.addBlock({
+            did: PATIENT_DID,
+            doseToAdd: 0.1,
+            totalCumulative: 0.1,
+            offChainData: { examType: "Chest X-Ray", hospital: "General Hosp.", hospitalId: "H-001" }
+        });
+        
+        radChain.addBlock({
+            did: PATIENT_DID,
+            doseToAdd: 5.2,
+            totalCumulative: 5.3,
+            offChainData: { examType: "CT Head", hospital: "City Scan Center", hospitalId: "H-005" }
+        });
+
+        let appState = {
+            role: 'patient', // patient, doctor, admin
+            accessGranted: false,
+            currentDose: parseFloat(radChain.getPatientDose(PATIENT_DID))
+        };
+
+        // --- 3. UI FUNCTIONS ---
+
+        function switchRole(role) {
+            appState.role = role;
+            
+            // Update UI Active States
+            ['patient', 'doctor', 'admin'].forEach(r => {
+                document.getElementById(`btn-${r}`).classList.remove('bg-teal-50', 'text-teal-700', 'border', 'border-teal-200');
+                document.getElementById(`view-${r}`).classList.add('hidden');
+            });
+            
+            const btn = document.getElementById(`btn-${role}`);
+            btn.classList.add('bg-teal-50', 'text-teal-700', 'border', 'border-teal-200');
+            
+            const view = document.getElementById(`view-${role}`);
+            view.classList.remove('hidden');
+            view.classList.add('fade-in');
+
+            // Set specific DID context display
+            const didDisplay = document.getElementById('current-did');
+            if(role === 'patient') didDisplay.innerText = PATIENT_DID;
+            if(role === 'doctor') didDisplay.innerText = "did:md:0x88... (Dr. Somchai)";
+            if(role === 'admin') didDisplay.innerText = "did:gov:moph... (Admin Node)";
+
+            if(role === 'patient') renderPatientView();
+            if(role === 'admin') renderAdminStats();
+        }
+
+        function renderPatientView() {
+            const dose = parseFloat(radChain.getPatientDose(PATIENT_DID));
+            document.getElementById('dose-val').innerText = dose;
+            
+            // Update Circular Gauge
+            const maxDose = 50; // Max for visual gauge
+            const percent = Math.min((dose / maxDose) * 100, 100);
+            const offset = 126 - (126 * percent / 100); // 126 is circumference for this arc
+            document.getElementById('gauge-progress').style.strokeDashoffset = offset;
+            
+            // Color Logic
+            const gauge = document.getElementById('gauge-progress');
+            if(dose > 20) gauge.style.stroke = "#ef4444"; // Red
+            else if(dose > 10) gauge.style.stroke = "#f59e0b"; // Orange
+            else gauge.style.stroke = "#10b981"; // Green
+
+            // Show Alert if high
+            const alertBox = document.getElementById('risk-alert');
+            if(dose >= 15) alertBox.classList.remove('hidden');
+            else alertBox.classList.add('hidden');
+
+            // Render Timeline
+            const history = radChain.getPatientHistory(PATIENT_DID).reverse();
+            const container = document.getElementById('timeline-container');
+            container.innerHTML = history.map(item => `
+                <div class="mb-6 ml-4 relative group">
+                    <span class="absolute -left-[29px] mt-1.5 w-3 h-3 bg-teal-500 rounded-full border-2 border-white"></span>
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h4 class="font-bold text-slate-700">${item.exam}</h4>
+                            <p class="text-xs text-slate-500">${new Date(item.date).toLocaleDateString()} at ${item.hospital}</p>
+                        </div>
+                        <span class="font-mono text-sm font-bold text-teal-600">+${item.dose} mSv</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // --- 4. DOCTOR LOGIC (INTEROPERABILITY & PRIVACY) ---
+
+        function toggleAccess() {
+            // Simulate QR Generation and Scan Consent
+            appState.accessGranted = !appState.accessGranted;
+            const indicator = document.getElementById('access-status-indicator');
+            const text = document.getElementById('access-text');
+            
+            if(appState.accessGranted) {
+                indicator.classList.remove('bg-red-400');
+                indicator.classList.add('bg-green-400');
+                text.innerText = "Access Granted (Temporary)";
+                showToast("Access Token Generated", "Doctors can now scan your QR.");
+            } else {
+                indicator.classList.remove('bg-green-400');
+                indicator.classList.add('bg-red-400');
+                text.innerText = "Data Locked (Private)";
+            }
+        }
+
+        function simulateScan() {
+            if(!appState.accessGranted) {
+                alert("Error: Patient has not granted access via QR Code yet.");
+                return;
+            }
+
+            // Animation
+            const btn = event.currentTarget;
+            btn.innerHTML = `<svg class="animate-spin h-5 w-5 mr-3" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Verifying DID on Chain...`;
+            
+            setTimeout(() => {
+                document.getElementById('doctor-scan-section').classList.add('hidden');
+                document.getElementById('doctor-clinical-view').classList.remove('hidden');
+                document.getElementById('doctor-clinical-view').classList.add('fade-in');
+                
+                // Update Doc View Data
+                const currentDose = radChain.getPatientDose(PATIENT_DID);
+                document.getElementById('doc-view-dose').innerText = `${currentDose} mSv`;
+            }, 1500);
+        }
+
+        // --- 5. AUTOMATION (PACS SIMULATION) ---
+        
+        function simulatePACS() {
+            // Simulate fetching DICOM Dose Report (RDSR) from a modal
+            const btn = event.currentTarget;
+            btn.innerHTML = "Connecting to PACS...";
+            
+            setTimeout(() => {
+                // Randomly select an exam type for demo
+                const exams = [
+                    { type: "CT Abdomen", dose: 12.5, device: "SIEMENS-CT-004" },
+                    { type: "CT Head", dose: 2.3, device: "GE-REV-X1" },
+                    { type: "Chest X-Ray", dose: 0.1, device: "PHILIPS-XR-99" }
+                ];
+                const randomExam = exams[Math.floor(Math.random() * exams.length)];
+
+                // Auto fill form
+                document.getElementById('exam-type').value = randomExam.type;
+                document.getElementById('exam-dose').value = randomExam.dose;
+                document.getElementById('device-id').value = randomExam.device;
+                
+                btn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Data Synced`;
+                btn.classList.add('bg-green-50', 'text-green-600');
+                
+                // Update Risk Calculator
+                updateRiskCalc(randomExam.dose);
+            }, 1000);
+        }
+
+        function updateRiskCalc(newDose) {
+            const current = parseFloat(radChain.getPatientDose(PATIENT_DID));
+            const total = current + newDose;
+            const div = document.getElementById('risk-prediction');
+            
+            if(total > 20) {
+                div.innerHTML = `<div class="text-red-600 font-bold">High Risk Warning</div>
+                                 <div class="text-xs">Projected Total: ${total.toFixed(2)} mSv</div>
+                                 <div class="text-[10px] mt-1">Consider MRI or Ultrasound alternative if possible.</div>`;
+                div.className = "text-center p-3 bg-red-50 rounded border border-red-200";
+            } else {
+                div.innerHTML = `<div class="text-green-600 font-bold">Acceptable Risk</div>
+                                 <div class="text-xs">Projected Total: ${total.toFixed(2)} mSv</div>
+                                 <div class="text-[10px] mt-1">Within annual safety limits.</div>`;
+                div.className = "text-center p-3 bg-green-50 rounded border border-green-200";
+            }
+        }
+
+        // --- 6. BLOCKCHAIN INTERACTION ---
+
+        function handleExamSubmit(e) {
+            e.preventDefault();
+            const dose = parseFloat(document.getElementById('exam-dose').value);
+            const type = document.getElementById('exam-type').value;
+            const device = document.getElementById('device-id').value;
+
+            if(!dose || !type) return alert("Please fill required fields or fetch from PACS");
+
+            // Add to Chain
+            radChain.addBlock({
+                did: PATIENT_DID,
+                doseToAdd: dose,
+                totalCumulative: parseFloat(radChain.getPatientDose(PATIENT_DID)) + dose,
+                offChainData: {
+                    examType: type,
+                    hospital: "Bangkok Central Hosp.",
+                    deviceId: device,
+                    timestamp: new Date().toISOString()
+                }
+            });
+
+            showToast("Record Immutable", `Added ${type} (${dose} mSv) to Blockchain.`);
+            
+            // Reset View
+            setTimeout(() => {
+                document.getElementById('exam-form').reset();
+                switchRole('patient'); // Go back to patient view to see update
+            }, 1500);
+        }
+
+        // --- 7. ADMIN & UTILS ---
+
+        function renderAdminStats() {
+            document.getElementById('stat-tx').innerText = radChain.chain.length;
+            
+            const tbody = document.getElementById('block-table-body');
+            tbody.innerHTML = radChain.chain.slice().reverse().slice(0, 5).map(block => `
+                <tr class="border-b hover:bg-slate-50">
+                    <td class="p-3 font-mono text-xs text-slate-500">#${block.index}</td>
+                    <td class="p-3 font-mono text-xs text-slate-400 truncate max-w-[100px]">${block.previousHash.substring(0,10)}...</td>
+                    <td class="p-3 font-mono text-xs text-teal-600 truncate max-w-[100px]">${block.hash.substring(0,10)}...</td>
+                    <td class="p-3 text-xs text-slate-500">${new Date(block.timestamp).toLocaleTimeString()}</td>
+                    <td class="p-3"><span class="bg-green-100 text-green-700 px-2 py-1 rounded text-[10px] font-bold">CONFIRMED</span></td>
+                </tr>
+            `).join('');
+        }
+
+        function showToast(title, msg) {
+            const toast = document.getElementById('toast');
+            toast.querySelector('.font-bold').innerText = title;
+            document.getElementById('toast-message').innerText = msg;
+            toast.classList.remove('translate-x-full');
+            setTimeout(() => {
+                toast.classList.add('translate-x-full');
+            }, 3000);
+        }
+
+        // Init
+        renderPatientView();
+
+    </script>
+</body>
+</html>
